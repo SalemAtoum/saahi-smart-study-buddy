@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SAAHI - Smart Study Buddy Control Center</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <style>
+        :root {
+            --base-bg: #0b0f19;
+            --panel-bg: rgba(17, 24, 39, 0.7);
+            --border-glow: rgba(0, 206, 201, 0.2);
+            --text-primary: #ffffff;
+            --text-secondary: #9ca3af;
+            
+            /* Status Colors */
+            --clr-focus: #00b894;
+            --clr-drowsy: #f1c40f;
+            --clr-alert: #ff7675;
+            --clr-link: #0984e3;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--base-bg);
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(9, 132, 227, 0.15) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(0, 206, 201, 0.12) 0px, transparent 50%);
+            background-attachment: fixed;
+            color: var(--text-primary);
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .dashboard-wrapper {
+            max-width: 1500px;
+            margin: 0 auto;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 25px;
+            background: var(--panel-bg);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 16px;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.4);
+        }
+
+        header .brand h1 {
+            margin: 0;
+            font-size: 1.8rem;
+            background: linear-gradient(120deg, #00cec9, #0984e3);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 800;
+        }
+
+        header .brand p {
+            margin: 5px 0 0 0;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .system-badges {
+            display: flex;
+            gap: 15px;
+        }
+
+        .badge {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 8px 15px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .badge i { color: #00cec9; }
+
+        .main-panel {
+            background: var(--panel-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 20px;
+            padding: 22px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+            display: flex;
+            flex-direction: column;
+            box-sizing: border-box;
+        }
+
+        .main-panel h2 {
+            margin-top: 0;
+            font-size: 1.1rem;
+            color: #00cec9;
+            letter-spacing: 0.5px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            padding-bottom: 12px;
+            margin-bottom: 15px;
+        }
+
+        .main-panel h2 i { font-size: 1.2rem; }
+
+        .top-ai-overlord-panel {
+            margin-bottom: 25px;
+            width: 100%;
+        }
+
+        .overlord-video-container {
+            width: 100%;
+            height: 650px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 15px;
+            background: #000;
+            border-radius: 14px;
+            overflow: hidden;
+            border: 2px solid rgba(255,255,255,0.08);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+        }
+
+        /* تكبير عرض شاشة الكاميرا هندسياً ليملأ المكان كبث عريض احترافي */
+        .overlord-video-container img {
+            width: 100%;
+            max-width: 1200px; 
+            height: auto;
+            max-height: 750px;
+            object-fit: contain;
+        }
+
+        .overlord-info-strip {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 20px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 12px;
+            width: 100%;
+            box-sizing: border-box;
+            border: 1px solid rgba(255,255,255,0.02);
+        }
+
+        .status-orb-group {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .status-orb {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            transition: all 0.5s ease;
+        }
+
+        .orb-2 { background: rgba(0, 184, 148, 0.1); color: var(--clr-focus); border: 2px solid var(--clr-focus); box-shadow: 0 0 25px rgba(0, 184, 148, 0.15); }
+        .orb-1 { background: rgba(241, 196, 15, 0.1); color: var(--clr-drowsy); border: 2px solid var(--clr-drowsy); box-shadow: 0 0 25px rgba(241, 196, 15, 0.15); }
+        .orb-0 { background: rgba(255, 118, 117, 0.1); color: var(--clr-alert); border: 2px solid var(--clr-alert); box-shadow: 0 0 25px rgba(255, 118, 117, 0.15); }
+
+        .status-text-compact {
+            font-size: 1.1rem;
+            font-weight: 700;
+        }
+
+        .ear-group-compact {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(0,0,0,0.2);
+            padding: 8px 15px;
+            border-radius: 8px;
+        }
+
+        .bottom-grid-layout {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 25px;
+            align-items: stretch;
+        }
+
+        .timer-wrapper {
+            text-align: center;
+            margin-auto: 0;
+            padding: 10px 0;
+        }
+
+        .huge-timer {
+            font-size: 4rem;
+            font-weight: 900;
+            font-family: monospace;
+            color: #ffffff;
+            text-shadow: 0 0 20px rgba(9, 132, 227, 0.3);
+            margin-bottom: 10px;
+        }
+
+        .timer-status-bar {
+            background: rgba(9, 132, 227, 0.1);
+            color: #74b9ff;
+            padding: 6px 15px;
+            border-radius: 30px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            border: 1px solid rgba(9, 132, 227, 0.2);
+            display: inline-block;
+        }
+
+        .input-block { margin-bottom: 12px; }
+        .input-block label {
+            display: block;
+            color: var(--text-secondary);
+            font-size: 0.8rem;
+            margin-bottom: 6px;
+        }
+
+        .input-block input {
+            width: 100%;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255,255,255,0.1);
+            padding: 10px;
+            border-radius: 6px;
+            color: #fff;
+            font-size: 0.95rem;
+            box-sizing: border-box;
+        }
+
+        .metric-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+        }
+
+        .metric-row:last-child { border: none; }
+        .metric-label { color: var(--text-secondary); display: flex; align-items: center; gap: 8px; font-size: 0.9rem; }
+        .metric-value { font-weight: 700; color: #fff; font-size: 0.9rem; }
+
+        .chart-container {
+            position: relative;
+            width: 100%;
+            height: 120px;
+            margin-bottom: 15px;
+        }
+
+        .score-box {
+            background: rgba(0,0,0,0.15);
+            padding: 12px;
+            border-radius: 10px;
+            border: 1px solid rgba(255,255,255,0.02);
+        }
+
+        .bar-outer {
+            background: #161d2a;
+            border-radius: 10px;
+            height: 12px;
+            width: 100%;
+            overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.05);
+            margin-top: 8px;
+        }
+
+        .bar-inner {
+            height: 100%;
+            width: 100%;
+            background: linear-gradient(90deg, #00b894, #55efc4);
+            transition: width 0.5s ease;
+        }
+
+        @media (max-width: 1100px) {
+            .bottom-grid-layout { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .overlord-video-container { height: min(60vw, 520px); }
+        }
+
+        @media (max-width: 700px) {
+            body { padding: 10px; }
+            header { align-items: flex-start; flex-direction: column; gap: 14px; }
+            header .brand h1 { font-size: 1.35rem; }
+            .system-badges { flex-wrap: wrap; gap: 8px; }
+            .badge { font-size: 0.75rem; }
+            .main-panel { padding: 15px; }
+            .bottom-grid-layout { grid-template-columns: 1fr; gap: 14px; }
+            .overlord-video-container { height: 58vw; min-height: 220px; }
+            .overlord-info-strip { gap: 12px; flex-wrap: wrap; }
+            .huge-timer { font-size: 3rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="dashboard-wrapper">
+        <header>
+            <div class="brand">
+                <h1>Smart Study Buddy | Control Center</h1>
+                <p>Hybrid Real-Time System for Student Behavior and Study Environment Analytics</p>
+            </div>
+            <div class="system-badges">
+                <div class="badge" id="runtimeBadge"><i class="fa-solid fa-circle-notch"></i> Starting...</div>
+                <div class="badge" id="hardwareBadge"><i class="fa-solid fa-microchip"></i> ESP32-S3: Checking</div>
+                <div class="badge" id="cameraBadge"><i class="fa-solid fa-camera"></i> Camera: Checking</div>
+            </div>
+        </header>
+
+        <div class="main-panel top-ai-overlord-panel">
+            <h2><i class="fa-solid fa-camera"></i> Live Camera and Eye-State Monitor</h2>
+            <div class="overlord-video-container">
+                <img src="/video_feed" alt="AI Camera Stream">
+            </div>
+            
+            <div class="overlord-info-strip">
+                <div class="status-orb-group">
+                    <div id="orbDisplay" class="status-orb orb-2">
+                        <i id="orbIcon" class="fa-solid fa-face-smile"></i>
+                    </div>
+                    <div id="statusTitle" class="status-text-compact" style="color: var(--clr-focus);">FOCUSED</div>
+                </div>
+                
+                <div class="ear-group-compact">
+                    <span class="metric-label"><i class="fa-solid fa-chart-simple"></i> EAR Metric:</span>
+                    <span class="metric-value" id="earValText" style="color: #00cec9; font-weight: bold;">0.30</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="bottom-grid-layout">
+            
+            <div class="main-panel">
+                <h2><i class="fa-solid fa-hourglass-half"></i> Time Management</h2>
+                <div class="timer-wrapper">
+                    <div class="huge-timer" id="timerClock">01:00</div>
+                    <div class="timer-status-bar" id="sessionTag">ACTIVE STUDY</div>
+                </div>
+            </div>
+
+            <div class="main-panel">
+                <h2><i class="fa-solid fa-sliders"></i> Parameter Calibration</h2>
+                <form id="panelConfigForm" style="width: 100%; margin-top: auto;">
+                    <div class="input-block">
+                        <label>Study Time (seconds):</label>
+                        <input type="number" id="cfgStudy" value="60">
+                    </div>
+                    <div class="input-block">
+                        <label>Break Time (seconds):</label>
+                        <input type="number" id="cfgBreak" value="20">
+                    </div>
+                    <button type="submit" style="background: linear-gradient(135deg, #0984e3, #00cec9); color:#fff; border:none; padding:10px; border-radius:6px; font-weight:700; width:100%; cursor:pointer; font-size:0.85rem;"><i class="fa-solid fa-paper-plane"></i> Sync Parameters</button>
+                </form>
+            </div>
+
+            <div class="main-panel">
+                <h2><i class="fa-solid fa-microchip"></i> Telemetry Matrix Array</h2>
+                <div style="margin-top: auto; margin-bottom: auto; width: 100%;">
+                    <div class="metric-row">
+                        <span class="metric-label"><i class="fa-solid fa-lightbulb"></i> Ambient Light (LDR):</span>
+                        <span class="metric-value" id="ldrTextVal">2100 (Optimal)</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="metric-label"><i class="fa-solid fa-user-check"></i> Radar Presence (PIR):</span>
+                        <span class="metric-value" id="pirTextVal">User Present</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="main-panel">
+                <h2><i class="fa-solid fa-chart-line"></i> Focus Score Waveform</h2>
+                <div class="chart-container">
+                    <canvas id="liveFocusChart"></canvas>
+                </div>
+                <div class="score-box">
+                    <div style="display: flex; justify-content: space-between; font-weight: 600; font-size: 0.85rem;">
+                        <span style="color: var(--text-secondary);">Cumulative Focus</span>
+                        <span id="scorePercentage" style="color: var(--clr-focus);">100%</span>
+                    </div>
+                    <div class="bar-outer">
+                        <div id="scoreBar" class="bar-inner"></div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        const ctx = document.getElementById('liveFocusChart').getContext('2d');
+        const focusChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: [], 
+                datasets: [{
+                    data: [],
+                    borderColor: '#00cec9',
+                    borderWidth: 2,
+                    backgroundColor: 'rgba(0, 206, 201, 0.03)',
+                    fill: true,
+                    tension: 0.4,
+                    pointRadius: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { grid: { display: false }, ticks: { display: false } },
+                    y: { min: 0, max: 100, grid: { color: 'rgba(255,255,255,0.03)' }, ticks: { font: { size: 9 } } }
+                }
+            }
+        });
+
+        let pointCounter = 0;
+
+        async function syncControlCenter() {
+            try {
+                const response = await fetch('/api/data');
+                const data = await response.json();
+
+                const orb = document.getElementById('orbDisplay');
+                const icon = document.getElementById('orbIcon');
+                const title = document.getElementById('statusTitle');
+
+                const states = {
+                    0: { label: "EYES CLOSED", orb: "orb-0", icon: "fa-face-sad-tear", color: "var(--clr-alert)" },
+                    1: { label: "DROWSY / CHECKING", orb: "orb-1", icon: "fa-face-meh", color: "var(--clr-drowsy)" },
+                    2: { label: "FOCUSED", orb: "orb-2", icon: "fa-face-smile", color: "var(--clr-focus)" },
+                    3: { label: "NO FACE DETECTED", orb: "orb-0", icon: "fa-user-slash", color: "var(--clr-alert)" }
+                };
+                const state = states[data.ai_state] || states[1];
+                orb.className = "status-orb " + state.orb;
+                icon.className = "fa-solid " + state.icon;
+                title.innerText = state.label;
+                title.style.color = state.color;
+
+                document.getElementById('earValText').innerText =
+                    Number(data.ear || 0).toFixed(2);
+
+                const runtimeBadge = document.getElementById('runtimeBadge');
+                runtimeBadge.innerHTML = data.mode === "HARDWARE"
+                    ? '<i class="fa-solid fa-link"></i> Hardware mode'
+                    : '<i class="fa-solid fa-flask"></i> Simulation mode';
+
+                const hardwareBadge = document.getElementById('hardwareBadge');
+                hardwareBadge.innerHTML = data.hardware_connected
+                    ? '<i class="fa-solid fa-microchip"></i> ESP32-S3: Connected'
+                    : '<i class="fa-solid fa-microchip"></i> ESP32-S3: Offline';
+
+                const cameraBadge = document.getElementById('cameraBadge');
+                cameraBadge.innerHTML = data.camera_connected
+                    ? '<i class="fa-solid fa-camera"></i> Camera: Ready'
+                    : '<i class="fa-solid fa-camera"></i> Camera: Offline';
+
+                document.getElementById('timerClock').innerText = data.time_left;
+                document.getElementById('sessionTag').innerText = data.is_break ? "ACTIVE BREAK" : "ACTIVE STUDY";
+
+                document.getElementById('ldrTextVal').innerText = data.ldr + (data.ldr < 1200 ? " (Dark)" : " (Optimal)");
+                document.getElementById('pirTextVal').innerText = data.pir ? "Active" : "No Motion";
+                
+                document.getElementById('scoreBar').style.width = data.focus_score + "%";
+                document.getElementById('scorePercentage').innerText = data.focus_score + "%";
+
+                if (focusChart.data.datasets[0].data.length > 15) {
+                    focusChart.data.labels.shift();
+                    focusChart.data.datasets[0].data.shift();
+                }
+                focusChart.data.labels.push(pointCounter++);
+                focusChart.data.datasets[0].data.push(data.focus_score);
+                focusChart.data.update('none');
+
+            } catch (err) {
+                console.error("AJAX Error: Unable to sync metrics with Python server backend:", err);
+            }
+        }
+
+        document.getElementById('panelConfigForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const s_time = document.getElementById('cfgStudy').value;
+            const b_time = document.getElementById('cfgBreak').value;
+
+            try {
+                const response = await fetch('/api/settings', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ study_time: s_time, break_time: b_time })
+                });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.message || "Unable to update settings");
+                alert("Study and break durations updated.");
+            } catch (error) {
+                alert("Settings could not be updated: " + error.message);
+            }
+        });
+
+        setInterval(syncControlCenter, 1000);
+    </script>
+</body>
+</html>

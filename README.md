@@ -162,3 +162,4 @@ The presentation PDF includes the project team's names. Keep this repository pri
 ## Credits
 
 Academic project developed for the Embedded Systems course (1905330), Artificial Intelligence Department, University of Jordan, academic year 2025-2026.
+
